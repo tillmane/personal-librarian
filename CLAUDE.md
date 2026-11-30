@@ -8,7 +8,7 @@ A personal knowledge management app that ingests articles, YouTube transcripts, 
 - `docs/plan.md`: phased build plan, with status and definition of done per phase. What to build next.
 - `docs/decisions/`: numbered decision records (ADRs). Why things are the way they are. Start with `README.md` for the index.
 - `docs/handoffs/`: one note per finished phase. What happened during the build.
-- `docs/reference.md`: plain-language explainers for supporting tools (Docker, Clerk) and why the project needs them.
+- `docs/reference.md`: plain-language explainers for the tools and terms the project uses (Celery, Clerk, Docker, FastAPI, linting, Ruff, type checking) and why the project needs them.
 
 If the spec and a decision disagree, the decision wins. Flag the conflict so the spec can be fixed.
 
