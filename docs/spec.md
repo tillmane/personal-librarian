@@ -6,7 +6,7 @@ Companion to [`plan.md`](plan.md). Decisions referenced below live in [`decision
 
 ## Revision notes
 
-This revision incorporates planning decisions 0001–0013 and cleans up formatting and typos in the original.
+This revision incorporates planning decisions 0001–0015 and cleans up formatting and typos in the original. Decision 0015 supersedes 0013: Claude Sonnet is now called through the Anthropic API, not AWS Bedrock.
 
 | # | Decision | Where it shows up |
 | --- | --- | --- |
@@ -22,7 +22,9 @@ This revision incorporates planning decisions 0001–0013 and cleans up formatti
 | [0010](decisions/0010-task-queue.md) | Background jobs run on Celery with Redis. | §5, §7 |
 | [0011](decisions/0011-vector-store.md) | Embeddings are stored in pgvector. | §5, §7 |
 | [0012](decisions/0012-auth-provider.md) | Sign-in uses Clerk. | §5, §6, §7 |
-| [0013](decisions/0013-sonnet-via-bedrock.md) | The app calls Claude Sonnet through AWS Bedrock. | §3, §5, §6, §7 |
+| [0013](decisions/0013-sonnet-via-bedrock.md) | Superseded by 0015. (The app called Claude Sonnet through AWS Bedrock.) | — |
+| [0014](decisions/0014-orm-and-migrations.md) | The ORM and migrations are SQLAlchemy 2.0, Alembic, and psycopg 3. | §5 |
+| [0015](decisions/0015-sonnet-via-anthropic-api.md) | The app calls Claude Sonnet through the Anthropic API. | §3, §5, §6, §7 |
 
 ## 1. Project Description
 
@@ -42,7 +44,7 @@ The system is built for a single user first. Every record is scoped to a user fr
 - **Multi-Modal Ingestion:** Ingest web pages, YouTube transcripts, uploaded PDFs, pasted text and transcripts, and multi-line URL lists or bookmark files.
 - **Compound AI Architecture:** Use three model roles, each with an exact model ID pinned in configuration and upgraded deliberately rather than through "latest" aliases:
   - A high-capacity, low-latency LLM (Gemini Flash family) for heavy-lift extraction, structured JSON parsing, and topic sections for long transcripts.
-  - A high-reasoning LLM (Claude Sonnet family, called through AWS Bedrock) for deep synthesis, graph mapping, relationship confidence scoring, and relevance scoring.
+  - A high-reasoning LLM (Claude Sonnet family, called through the Anthropic API) for deep synthesis, graph mapping, relationship confidence scoring, and relevance scoring.
   - An embedding model (Gemini Embedding 2, 1536 dimensions) for chunk-level and item-level semantic similarity.
 - **Hybrid Persistence:** Combine relational storage of each item's cleaned text and extracted details, vector embeddings (one per chunk plus one summary embedding per item), and an entity-relationship knowledge graph whose edges store both semantic similarity and relationship confidence. All three live in a single PostgreSQL database; the graph is stored as nodes and edges tables and analyzed with NetworkX.
 - **Multi-User Readiness:** Hosted sign-in from day one, a user identifier on every record, all content access routed through the user's link to that content, and every LLM call tagged by user for cost tracking.
@@ -188,12 +190,12 @@ Edge styling follows the fixed Level 1 / Level 2 boundaries, regardless of where
 
 | Layer | Technology | Purpose | Selection rationale |
 | --- | --- | --- | --- |
-| Front end | Next.js 14+, Tailwind CSS, shadcn/ui | Web application framework and component UI. | Server-side rendering for fast initial loads, API routing, and accessible components for complex dashboards. |
+| Front end | Next.js 16 (app router), Tailwind CSS, shadcn/ui | Web application framework and component UI. | Server-side rendering for fast initial loads, API routing, and accessible components for complex dashboards. |
 | Graph visualization | react-force-graph / D3.js | Interactive canvas-based knowledge graph rendering. | High-performance 2D rendering that holds 60 fps during dynamic force simulation updates. |
 | Backend runtime | Python 3.11+ with FastAPI | API orchestration, scraping pipelines, LLM middleware, and WebSocket progress updates. | The pipeline is Python-heavy (PDF parsing, transcripts, NetworkX, Pydantic). FastAPI is async-native and supports WebSockets. Next.js is the front end only. |
 | Queue and async workers | Celery with Redis as broker | Background task execution for ingestion, bulk import, score recalculation, and graph analysis. | A Python backend needs a Python queue. Celery is mature and well documented; Redis is already in the stack. |
 | Heavy-lift AI engine | Gemini Flash family; exact model ID pinned in config (current as of Sept 2026: `gemini-3.8-flash`) | Extraction, HTML parsing, transcript ingestion, structured JSON, topic sections. | Very large context window, low latency, and low cost per call; well suited to raw pages and structured output. |
-| Reasoning AI engine | Claude Sonnet family through AWS Bedrock; exact model ID pinned in config (current as of Sept 2026: `claude-sonnet-5-5`, with its Bedrock equivalent) | Synthesis, relationship confidence and graph edges, relevance scoring. | Strong reasoning for nuanced relationship identification, confidence scoring, and contextual relevance. Bedrock keeps Claude usage on the existing AWS account. |
+| Reasoning AI engine | Claude Sonnet family through the Anthropic API; exact model ID pinned in config (current as of Nov 2026: `claude-sonnet-5-5`) | Synthesis, relationship confidence and graph edges, relevance scoring. | Strong reasoning for nuanced relationship identification, confidence scoring, and contextual relevance. The direct API keeps Claude billing with the owner's existing Anthropic account and gets new features on release. |
 | Embedding model | Gemini Embedding 2 (`gemini-embedding-2`) at 1536 dimensions | Chunk and summary embeddings for search, feed, and graph similarity. | Reuses the Gemini key. 1536 dimensions fit pgvector's HNSW index limit. The same output dimensionality is sent on every call. |
 | Database (relational, vector, and graph) | PostgreSQL 16+ with pgvector 0.8.0+; graph stored as nodes and edges tables | Content, user data, embeddings with HNSW similarity search, and the knowledge graph. | One database keeps content, vectors, graph, and user scoping consistent, with no sync between stores. Graph access goes through a single module so a move to Neo4j stays contained if the conditions in decision 0008 are met. |
 | Graph analysis | NetworkX, run in background workers | Community detection for topic clusters. | Sufficient at personal scale; results are written back to Postgres. |
@@ -201,7 +203,7 @@ Edge styling follows the fixed Level 1 / Level 2 boundaries, regardless of where
 
 ## 6. Security Considerations
 
-- **API key isolation:** The Gemini API key, AWS credentials for Bedrock, Clerk secrets, and database credentials reside in server-side environment variables and are never exposed to the client bundle or extension build.
+- **API key isolation:** The Gemini API key, the Anthropic API key, Clerk secrets, and database credentials reside in server-side environment variables and are never exposed to the client bundle or extension build.
 - **Per-user data isolation:** Every record carries a user identifier, and all content reads go through the user's link to that content. Content captured through the extension, uploaded, or pasted is never visible to or detectable by another account. Deleting an item removes the user's copy.
 - **Content sanitization and XSS prevention:** Scraped HTML and markdown summaries are sanitized (e.g., with DOMPurify) before rendering in the React DOM.
 - **Data encryption:** All data in transit uses TLS 1.3. User profile vectors, saved content, and database backups are encrypted at rest (AES-256).
@@ -252,8 +254,8 @@ Infrastructure grows in three stages. Each stage begins when its trigger occurs,
   - Unit and schema tests: pytest suites verifying that LLM outputs conform to system JSON schemas before anything is written to the database. These are rerun before any model upgrade.
   - End-to-end scraping tests: Playwright scripts verifying headless-browser fallbacks and readability parsing against static test pages.
 - **Configuration and secrets management:**
-  - Environment variables (`GEMINI_API_KEY` for extraction and embeddings, AWS credentials for Bedrock, `DATABASE_URL`, `REDIS_URL`, and Clerk keys) are injected at runtime through a secret manager (e.g., AWS Secrets Manager, Vercel environment variables, or `.env.local` for development).
-  - AWS credentials come from an IAM role in hosted environments and a local AWS profile in development; no long-lived AWS keys in files.
+  - Environment variables (`GEMINI_API_KEY` for extraction and embeddings, `ANTHROPIC_API_KEY` for Claude Sonnet, `DATABASE_URL`, `REDIS_URL`, and Clerk keys) are injected at runtime through a secret manager (e.g., AWS Secrets Manager, Vercel environment variables, or `.env.local` for development).
+  - API keys live in `.env.local` in development and in a secret manager when hosted; never in files in the repo. Set a monthly spend limit on the Anthropic and Gemini accounts.
   - Model IDs and embedding dimensionality live in configuration, not code.
   - No credentials in front-end bundles or extension builds.
 - **Monitoring and observability:**
@@ -355,7 +357,7 @@ Content (the item's text, extracted details, and embeddings) and the user's link
 
 ## Appendix C: Hybrid AI Engine Architecture
 
-The architecture splits work across a heavy-lift engine (Gemini Flash), an embedding model (Gemini Embedding 2), and a reasoning engine (Claude Sonnet, through AWS Bedrock) to balance cost, speed, and depth. The heavy-lift engine turns raw content into structured data; the embedding model measures semantic closeness; the reasoning engine judges nuanced relationships and meaning.
+The architecture splits work across a heavy-lift engine (Gemini Flash), an embedding model (Gemini Embedding 2), and a reasoning engine (Claude Sonnet, through the Anthropic API) to balance cost, speed, and depth. The heavy-lift engine turns raw content into structured data; the embedding model measures semantic closeness; the reasoning engine judges nuanced relationships and meaning.
 
 ### Core functional split
 
@@ -416,7 +418,7 @@ The architecture splits work across a heavy-lift engine (Gemini Flash), an embed
                   │
                   ▼
 ┌──────────────────────────────────────────────────────────┐
-│ REASONING ENGINE (Claude Sonnet via Bedrock)             │
+│ REASONING ENGINE (Claude Sonnet via Anthropic API)       │
 │ • Compares "VPP" against existing graph nodes            │
 │ • Creates edge: (Doc_A)-[:EXPLAINS]->(VPP)               │
 │     similarity 0.71 · confidence 0.90 · W 0.88           │

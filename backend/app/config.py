@@ -1,0 +1,59 @@
+"""Application settings, loaded from environment variables.
+
+Model IDs and embedding dimensionality live here, never in calling code
+(decisions 0001, 0002, 0015).
+"""
+
+from functools import lru_cache
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=("../.env.local", ".env.local"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # Infrastructure
+    database_url: str = "postgresql+psycopg://librarian:librarian@localhost:5432/librarian"
+    redis_url: str = "redis://localhost:6379/0"
+    # Integration tests only. Tables are dropped and recreated, so never point it at the dev DB.
+    test_database_url: str | None = None
+    cors_origins: list[str] = ["http://localhost:3000"]
+
+    # Clerk (0012). The issuer is the Clerk Frontend API URL, e.g.
+    # https://<slug>.clerk.accounts.dev. JWKS defaults to <issuer>/.well-known/jwks.json.
+    clerk_issuer: str = ""
+    clerk_jwks_url: str = ""
+    # Origins allowed in the token's `azp` claim. Empty list skips the check.
+    clerk_authorized_parties: list[str] = ["http://localhost:3000"]
+
+    # Gemini (0001, 0002)
+    gemini_api_key: str = Field(default="", repr=False)
+    gemini_extraction_model: str = "gemini-3.8-flash"
+    gemini_embedding_model: str = "gemini-embedding-2"
+    embedding_dimensions: int = 1536
+
+    # Claude Sonnet via the Anthropic API (0015, superseding 0013).
+    anthropic_api_key: str = Field(default="", repr=False)
+    claude_sonnet_model: str = "claude-sonnet-5-5"
+
+    # Client behavior for both providers. Without a timeout, an overloaded model can
+    # hold a request open for minutes. Retries cover 429 and 5xx with backoff.
+    gemini_timeout_seconds: float = 90.0
+    anthropic_timeout_seconds: float = 120.0
+    llm_max_retries: int = 2
+
+    @property
+    def jwks_url(self) -> str:
+        if self.clerk_jwks_url:
+            return self.clerk_jwks_url
+        return f"{self.clerk_issuer.rstrip('/')}/.well-known/jwks.json"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
