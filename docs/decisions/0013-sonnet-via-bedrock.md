@@ -1,6 +1,6 @@
 # 0013: The app calls Claude Sonnet through AWS Bedrock
 
-- **Status:** Accepted
+- **Status:** Superseded by [0015](0015-sonnet-via-anthropic-api.md)
 - **Date:** 2026-09-29
 - **Affects:** Phase 0 setup, Phase 3 reasoning engine, Phase 6 feed, Phase 9 secrets and cost tracking
 

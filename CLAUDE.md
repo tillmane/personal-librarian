@@ -8,36 +8,46 @@ A personal knowledge management app that ingests articles, YouTube transcripts, 
 - `docs/plan.md`: phased build plan, with status and definition of done per phase. What to build next.
 - `docs/decisions/`: numbered decision records (ADRs). Why things are the way they are. Start with `README.md` for the index.
 - `docs/handoffs/`: one note per finished phase. What happened during the build.
+- `docs/reference.md`: plain-language explainers for supporting tools (Docker, Clerk) and why the project needs them.
 
 If the spec and a decision disagree, the decision wins. Flag the conflict so the spec can be fixed.
 
 ## Stack
 
-- **Front end:** Next.js 14+ (app router), Tailwind CSS, shadcn/ui, react-force-graph. Front end only; no business logic in Next.js API routes.
+- **Front end:** Next.js 16 (app router; route middleware lives in `proxy.ts`), Tailwind CSS, shadcn/ui, react-force-graph. Front end only; no business logic in Next.js API routes.
 - **Backend:** Python 3.11+, FastAPI, managed with uv. WebSockets for job progress.
 - **Background jobs:** Celery workers with Redis as broker.
-- **Database:** PostgreSQL 16+ with pgvector 0.8.0+. Holds content, user data, embeddings, and the knowledge graph (nodes and edges tables).
+- **Database:** PostgreSQL 16+ with pgvector 0.8.0+, via SQLAlchemy 2.0 + Alembic + psycopg 3 (0014). Holds content, user data, embeddings, and the knowledge graph (nodes and edges tables).
 - **Graph analysis:** NetworkX, run in Celery jobs.
-- **Auth:** Clerk. FastAPI verifies Clerk tokens on every request.
+- **Auth:** Clerk (Core 3: use `<Show when="signed-in">`, not `<SignedIn>`). FastAPI verifies Clerk tokens on every request.
 - **AI models** (exact IDs in config, never hardcoded):
   - Heavy-lift extraction: Gemini Flash (Gemini API)
-  - Reasoning: Claude Sonnet via AWS Bedrock
+  - Reasoning: Claude Sonnet via the Anthropic API (0015)
   - Embeddings: `gemini-embedding-2` at 1536 dimensions
 - **Local environment:** Docker Compose.
 
-## Intended layout
+## Layout
 
-Phase 0 creates this. Update this section if the structure changes.
+Update this section if the structure changes.
 
 ```
-frontend/        Next.js app
-backend/         FastAPI app, Celery tasks, pipeline, graph module
+frontend/              Next.js app (app/, components/, lib/api.ts, proxy.ts)
+backend/               FastAPI app, Celery tasks, pipeline, graph module
   app/
+    config.py          all settings, model IDs, embedding dims
+    auth.py            Clerk token verification, CurrentUser dependency
+    models.py          ORM models; new tables use UserOwnedMixin
+    scoping.py         scoped(Model, user_id): start every query here
+    llm/               GeminiClient, ClaudeClient; every call takes an LlmContext
+    worker.py          Celery app
+  migrations/          Alembic
+  scripts/             manual tools (check_llm.py makes live calls; never in tests)
   tests/
-extension/       Chrome extension (Phase 8)
+extension/             Chrome extension (Phase 8)
+docker/                container init files
 docs/
 docker-compose.yml
-CLAUDE.md
+.env.example           copy to .env.local (gitignored)
 ```
 
 ## Rules that always apply
@@ -53,7 +63,7 @@ These come from the decision records. Don't work around them; if one blocks you,
 - **Gemini extraction prompts contain nothing user-specific.** User context belongs only in Sonnet calls. (0005)
 - **Store both `similarity` and `confidence` on every edge.** W is computed by the configured rule, not stored as the only value. (0007)
 - **Tag every LLM call with user and job** for cost tracking. (0004)
-- **Secrets stay server-side.** Nothing in the front-end bundle or extension build. AWS credentials come from a profile or IAM role, never from files in the repo.
+- **Secrets stay server-side.** Nothing in the front-end bundle or extension build. API keys (Gemini, Anthropic, Clerk secret) live in `.env.local` or a secret manager, never in files in the repo.
 - **Sanitize scraped content** with DOMPurify before rendering.
 
 ## How to work
@@ -89,4 +99,25 @@ Known issues, shortcuts taken, things to watch.
 
 ## Commands
 
-To be filled in during Phase 0 (run `/init` once the project structure exists): build, run, test, lint, and migration commands.
+Setup: `cp .env.example .env.local` and fill it in. Backend tooling is uv (`~/.local/bin/uv`), front end is npm.
+
+```bash
+# Whole stack (db, redis, backend :8000, worker, frontend :3000). Backend runs migrations on start.
+docker compose up --build
+
+# Backend (from backend/)
+uv sync
+uv run pytest                          # unit tests; DB tests need TEST_DATABASE_URL (a *_test DB)
+docker compose exec backend pytest     # same, inside the stack, with the test DB available
+uv run ruff check . && uv run ruff format --check .
+uv run alembic upgrade head            # apply migrations
+uv run alembic revision -m "message"   # new migration (review before committing)
+uv run python -m scripts.check_llm --clerk-user-id <id>   # live Gemini + Claude check
+
+# Front end (from frontend/)
+npm run dev
+npm run lint && npm run typecheck      # run `npx next typegen` first on a fresh checkout
+npm run build
+```
+
+CI (`.github/workflows/ci.yml`) runs backend lint + pytest against pgvector, and front-end lint, typecheck, and build, on every PR and push to main.

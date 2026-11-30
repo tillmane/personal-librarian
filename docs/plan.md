@@ -16,7 +16,7 @@ For Claude Code, hand over one phase at a time (or one step at a time within Pha
 
 ## Phase 0: Foundations and Key Decisions
 
-**Status:** Not started
+**Status:** In progress
 
 **Description:** Set up the repo, local environment, sign-in, and the project's working files. No product features yet.
 
@@ -24,20 +24,20 @@ For Claude Code, hand over one phase at a time (or one step at a time within Pha
 
 **Functional outcomes:**
 
-- [ ] Monorepo with a Next.js front end, a FastAPI backend, and a Celery worker, all starting via Docker Compose ([0009](decisions/0009-backend-runtime.md), [0010](decisions/0010-task-queue.md))
-- [ ] Local PostgreSQL (pgvector 0.8.0+) and Redis containers running and reachable ([0008](decisions/0008-graph-storage.md), [0011](decisions/0011-vector-store.md))
-- [ ] `.env.local` pattern for secrets, with nothing sensitive committed
+- [x] Monorepo with a Next.js front end, a FastAPI backend, and a Celery worker, all starting via Docker Compose ([0009](decisions/0009-backend-runtime.md), [0010](decisions/0010-task-queue.md))
+- [x] Local PostgreSQL (pgvector 0.8.0+) and Redis containers running and reachable ([0008](decisions/0008-graph-storage.md), [0011](decisions/0011-vector-store.md))
+- [x] `.env.local` pattern for secrets, with nothing sensitive committed
 - [ ] Basic CI: lint and a placeholder test run on every PR
-- [ ] Clerk sign-in working for your own account, with FastAPI verifying tokens ([0012](decisions/0012-auth-provider.md)), with a `user_id` on every table and every query filtered by it ([0004](decisions/0004-multi-user-ready-staged-infrastructure.md))
-- [ ] Backend can reach Gemini (API key) and Claude Sonnet (Bedrock), with model IDs in config ([0002](decisions/0002-model-versions.md), [0013](decisions/0013-sonnet-via-bedrock.md))
-- [ ] LLM calls tagged by user for cost tracking
-- [ ] `CLAUDE.md` reviewed and updated with actual build, test, and run commands
+- [x] Clerk sign-in working for your own account, with FastAPI verifying tokens ([0012](decisions/0012-auth-provider.md)), with a `user_id` on every table and every query filtered by it ([0004](decisions/0004-multi-user-ready-staged-infrastructure.md))
+- [x] Backend can reach Gemini (API key) and Claude Sonnet (Anthropic API), with model IDs in config ([0002](decisions/0002-model-versions.md), [0015](decisions/0015-sonnet-via-anthropic-api.md), superseding [0013](decisions/0013-sonnet-via-bedrock.md))
+- [x] LLM calls tagged by user for cost tracking
+- [x] `CLAUDE.md` reviewed and updated with actual build, test, and run commands
 
 **Prerequisites:**
 
 - Stack choices settled in [0008](decisions/0008-graph-storage.md)–[0013](decisions/0013-sonnet-via-bedrock.md); embedding model settled in [0001](decisions/0001-embedding-model.md)
 - A Gemini API key
-- An AWS account with Bedrock model access enabled for Claude Sonnet in your chosen region
+- An Anthropic API key with a monthly spend limit set ([0015](decisions/0015-sonnet-via-anthropic-api.md))
 - A Clerk account and application
 - Docker, Node 20/22, Python 3.11+, and uv or poetry installed
 

@@ -16,4 +16,6 @@ Each file records a choice that would be expensive or confusing to reverse, with
 | [0010](0010-task-queue.md) | Task queue is Celery with Redis | Accepted |
 | [0011](0011-vector-store.md) | Vector store is pgvector | Accepted |
 | [0012](0012-auth-provider.md) | Auth provider is Clerk | Accepted |
-| [0013](0013-sonnet-via-bedrock.md) | App calls Claude Sonnet through AWS Bedrock | Accepted |
+| [0013](0013-sonnet-via-bedrock.md) | App calls Claude Sonnet through AWS Bedrock | Superseded by 0015 |
+| [0014](0014-orm-and-migrations.md) | ORM and migrations are SQLAlchemy 2.0, Alembic, and psycopg 3 | Accepted |
+| [0015](0015-sonnet-via-anthropic-api.md) | App calls Claude Sonnet through the Anthropic API | Accepted |
