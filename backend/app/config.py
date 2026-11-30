@@ -47,6 +47,19 @@ class Settings(BaseSettings):
     anthropic_timeout_seconds: float = 120.0
     llm_max_retries: int = 2
 
+    # Fetching and cleaning (decision 0016, spec §6).
+    fetch_user_agent: str = "PersonalLibrarian/0.1 (+personal knowledge manager; single-user)"
+    fetch_connect_timeout_seconds: float = 10.0
+    fetch_read_timeout_seconds: float = 30.0
+    fetch_max_redirects: int = 5
+    fetch_max_html_bytes: int = 10 * 1024 * 1024
+    fetch_max_pdf_bytes: int = 50 * 1024 * 1024
+    # Minimum gap between requests to the same host, per process.
+    fetch_min_host_interval_seconds: float = 1.0
+    # Pages with fewer extracted words than this may get the headless-browser fallback.
+    fetch_min_words: int = 200
+    browser_timeout_seconds: float = 30.0
+
     @property
     def jwks_url(self) -> str:
         if self.clerk_jwks_url:

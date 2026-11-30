@@ -2,7 +2,9 @@
 # Secrets come from .env.local (copy .env.example). Nothing sensitive is committed.
 
 x-backend: &backend
-  build: ./backend
+  build:
+    context: ./backend
+    target: base
   env_file:
     - path: .env.local
       required: false
@@ -61,6 +63,9 @@ services:
 
   worker:
     <<: *backend
+    build:
+      context: ./backend
+      target: worker  # adds headless Chromium (decision 0016)
     command: celery -A app.worker worker --loglevel=info --concurrency=1
     healthcheck:
       test: ["CMD-SHELL", "celery -A app.worker inspect ping -d celery@$$HOSTNAME --timeout 5"]
