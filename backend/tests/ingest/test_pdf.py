@@ -58,3 +58,32 @@ def test_upload_records_arrival_and_positions() -> None:
 def test_upload_rejects_non_pdf() -> None:
     with pytest.raises(InvalidInputError):
         from_upload(b"PK\x03\x04 a zip file", "notes.docx")
+
+
+def test_running_headers_footers_and_page_numbers_are_removed() -> None:
+    def body(n: int) -> list[str]:
+        return [
+            f"Load growth is accelerating in region {chr(64 + n)} this decade.",
+            f"Section {chr(64 + n)} covers data centers and new factories.",
+            f"Forecast {chr(64 + n)} assumes steady electrification of heating.",
+        ]
+
+    pages = [
+        ["(c) 2025 Grid Review", str(n), *body(n), f"Page {n} of 5", "Confidential draft"]
+        for n in range(1, 6)
+    ]
+    segments, _, _ = extract_pdf(make_pdf(pages))
+
+    assert len(segments) == 5
+    for segment in segments:
+        assert "Grid Review" not in segment.text
+        assert "Confidential draft" not in segment.text
+        assert "Page" not in segment.text
+        assert segment.text.startswith("Load growth is accelerating")
+
+
+def test_lines_repeated_on_few_pages_are_kept() -> None:
+    # Two pages aren't enough evidence that a line is a running header.
+    pages = [["Shared opening line", "Unique body text number one for this page."] * 3] * 2
+    segments, _, _ = extract_pdf(make_pdf(pages))
+    assert all("Shared opening line" in s.text for s in segments)

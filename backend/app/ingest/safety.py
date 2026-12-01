@@ -166,7 +166,8 @@ def safe_get(
                     continue
                 if response.status_code in _PAYWALL_CODES:
                     raise LikelyPaywalledError(
-                        f"HTTP {response.status_code} for {current}; may need extension capture"
+                        f"HTTP {response.status_code} for {current}: access refused (paywall, "
+                        "login, or bot blocking). Capture it with the extension or upload a copy."
                     )
                 if response.status_code >= 400:
                     raise HttpStatusError(response.status_code, current)
