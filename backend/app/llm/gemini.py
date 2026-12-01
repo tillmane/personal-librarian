@@ -5,6 +5,7 @@ LlmContext tag, which never reaches the model, identifies the user.
 """
 
 from functools import lru_cache
+from typing import Any
 
 from google import genai
 from google.genai import types
@@ -60,11 +61,17 @@ class GeminiClient:
         *,
         system_instruction: str | None = None,
         response_mime_type: str | None = None,
+        response_schema: dict[str, Any] | None = None,
+        temperature: float | None = None,
     ) -> str:
+        """Generate text. With `response_schema` (a JSON Schema dict), Gemini constrains its
+        output to that shape; callers must still validate it with Pydantic (spec §6)."""
         model = self.settings.gemini_extraction_model
         config = types.GenerateContentConfig(
             system_instruction=system_instruction,
             response_mime_type=response_mime_type,
+            response_json_schema=response_schema,
+            temperature=temperature,
         )
         with track_call(
             ctx, provider="gemini", operation="generate", model=model, recorder=self._recorder

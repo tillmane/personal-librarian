@@ -1,0 +1,18 @@
+{
+  "title": "How Virtual Power Plants Keep the Grid Stable",
+  "summary": "Virtual power plants pool home batteries, solar inverters, thermostats, and EV chargers so grid operators can dispatch them like a single power station. The article explains how this pooled capacity supports frequency regulation and what coordination, trust, and verification hurdles remain.",
+  "category": "Energy & Grid",
+  "category_fit": "strong",
+  "suggested_category": null,
+  "intent": "opinion_analysis",
+  "terms": [
+    {"term": "Virtual Power Plant", "definition": "A software-coordinated pool of distributed energy resources dispatched together as if it were one power station."},
+    {"term": "VPP", "definition": "Abbreviation for virtual power plant."},
+    {"term": "Frequency regulation", "definition": "Keeping an AC grid's frequency close to its nominal value by quickly balancing generation and consumption."},
+    {"term": "Demand response", "definition": "Shifting flexible electricity use, such as water heaters, to help balance the grid."},
+    {"term": "Gas peaker plants", "definition": "Gas turbines that run at times of peak demand and take minutes to ramp up."}
+  ],
+  "entities": [
+    {"name": "North America", "type": "location"}
+  ]
+}

@@ -33,9 +33,34 @@ class Settings(BaseSettings):
 
     # Gemini (0001, 0002)
     gemini_api_key: str = Field(default="", repr=False)
-    gemini_extraction_model: str = "gemini-3.8-flash"
+    # Pinned to 3.5 while 3.8 returns intermittent 503/504s (Phase 0 handoff). Revisit
+    # before Phase 4 bulk import; any change reruns the extraction schema tests (0002).
+    gemini_extraction_model: str = "gemini-3.5-flash"
     gemini_embedding_model: str = "gemini-embedding-2"
     embedding_dimensions: int = 1536
+
+    # Extraction (decision 0017). The category list is app-wide config, not per-user
+    # data, so it can go in Gemini prompts (0005). Editing it marks older extractions
+    # stale through the prompt version. "Other" must stay last.
+    taxonomy_categories: list[str] = [
+        "Energy & Grid",
+        "Climate Tech",
+        "Climate Policy & Science",
+        "Economics",
+        "Business & Strategy",
+        "Careers & Leadership",
+        "Community & Social Capital",
+        "Public Policy & Government",
+        "AI & Software",
+        "Data & Analytics",
+        "Science & Research",
+        "Media & Communication",
+        "Games & Culture",
+        "Other",
+    ]
+    # Longer documents send the head and tail with a marker (about 30k tokens).
+    extraction_max_input_chars: int = 120_000
+    extraction_temperature: float = 0.2
 
     # Claude Sonnet via the Anthropic API (0015, superseding 0013).
     anthropic_api_key: str = Field(default="", repr=False)
