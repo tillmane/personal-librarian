@@ -43,7 +43,7 @@ For Claude Code, hand over one phase at a time (or one step at a time within Pha
 
 ## Phase 1: Core Ingestion Pipeline (Single Item, Backend Only)
 
-**Status:** In progress (Step 1 done)
+**Status:** In progress (Steps 1–2 done)
 
 **Description:** Build the path from a URL, PDF, or YouTube link to a clean, validated record in the database. This is the heavy-lift engine work and the backbone for everything else.
 
@@ -59,8 +59,8 @@ For Claude Code, hand over one phase at a time (or one step at a time within Pha
 
 - [x] Fetchers for web pages (HTTP client with headless-browser fallback), YouTube transcripts, and PDFs ([0016](decisions/0016-fetch-and-clean.md))
 - [x] Readability-style content cleaning ([0016](decisions/0016-fetch-and-clean.md))
-- [ ] Gemini Flash extraction returning the JSON structure from the spec appendix: title, summary, taxonomy category, terms, entities, intent
-- [ ] Pydantic validation of every LLM response, with prompt-injection delimiters around scraped text
+- [x] Gemini Flash extraction returning the JSON structure from the spec appendix: title, summary, taxonomy category, terms, entities, intent ([0017](decisions/0017-extraction-schema.md))
+- [x] Pydantic validation of every LLM response, with prompt-injection delimiters around scraped text ([0017](decisions/0017-extraction-schema.md))
 - [ ] Duplicate detection using a hash of the cleaned text plus the canonical URL
 - [ ] Structure-aware chunking with a size cap for anything longer than one chunk, each chunk recording its position (character offset, page, or timestamp) ([0006](decisions/0006-chunking.md))
 - [ ] Embeddings per chunk plus one summary embedding per item, stored in pgvector alongside relational metadata
@@ -269,3 +269,4 @@ Resolved spec gaps are recorded in [`decisions/`](decisions/). Still open:
 | W combining rule and confidence rubric; cutoff tuning against real content | Phase 3 |
 | Bulk-import paywall handling (proposed: flag for extension capture) | Phase 4 |
 | Feed relevance source, recency decay rate, Adjust Weight feedback | Phase 6 |
+| Extraction model pinned to `gemini-3.5-flash` while `gemini-3.8-flash` was unreliable; re-test 3.8 and re-run the schema tests (0002) | Phase 4 |

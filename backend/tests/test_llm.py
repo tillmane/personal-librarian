@@ -54,6 +54,23 @@ def test_gemini_generate_uses_config_model_and_logs(settings, recorded) -> None:
     assert (row.input_tokens, row.output_tokens, row.status) == (7, 2, "ok")
 
 
+def test_gemini_generate_passes_schema_and_temperature(settings, recorded) -> None:
+    sdk = MagicMock()
+    sdk.models.generate_content.return_value = SimpleNamespace(text="{}", usage_metadata=None)
+    schema = {"type": "object", "properties": {"title": {"type": "string"}}}
+    GeminiClient(settings, client=sdk, recorder=recorded.append).generate(
+        CTX,
+        "prompt",
+        response_mime_type="application/json",
+        response_schema=schema,
+        temperature=0.2,
+    )
+    config = sdk.models.generate_content.call_args.kwargs["config"]
+    assert config.response_json_schema == schema
+    assert config.response_mime_type == "application/json"
+    assert config.temperature == 0.2
+
+
 def test_gemini_embed_always_sends_dimensionality(settings, recorded) -> None:
     sdk = MagicMock()
     sdk.models.embed_content.return_value = SimpleNamespace(

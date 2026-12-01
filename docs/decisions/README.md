@@ -20,3 +20,4 @@ Each file records a choice that would be expensive or confusing to reverse, with
 | [0014](0014-orm-and-migrations.md) | ORM and migrations are SQLAlchemy 2.0, Alembic, and psycopg 3 | Accepted |
 | [0015](0015-sonnet-via-anthropic-api.md) | App calls Claude Sonnet through the Anthropic API | Accepted |
 | [0016](0016-fetch-and-clean.md) | Fetching and cleaning happen in code, before Gemini | Accepted |
+| [0017](0017-extraction-schema.md) | Extraction schema, fixed taxonomy with suggestions, prompt versioning | Accepted |

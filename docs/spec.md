@@ -6,7 +6,7 @@ Companion to [`plan.md`](plan.md). Decisions referenced below live in [`decision
 
 ## Revision notes
 
-This revision incorporates planning decisions 0001–0016 and cleans up formatting and typos in the original. Decision 0015 supersedes 0013: Claude Sonnet is now called through the Anthropic API, not AWS Bedrock.
+This revision incorporates planning decisions 0001–0017 and cleans up formatting and typos in the original. Decision 0015 supersedes 0013: Claude Sonnet is now called through the Anthropic API, not AWS Bedrock.
 
 | # | Decision | Where it shows up |
 | --- | --- | --- |
@@ -26,6 +26,7 @@ This revision incorporates planning decisions 0001–0016 and cleans up formatti
 | [0014](decisions/0014-orm-and-migrations.md) | The ORM and migrations are SQLAlchemy 2.0, Alembic, and psycopg 3. | §5 |
 | [0015](decisions/0015-sonnet-via-anthropic-api.md) | The app calls Claude Sonnet through the Anthropic API. | §3, §5, §6, §7 |
 | [0016](decisions/0016-fetch-and-clean.md) | Fetching and cleaning happen in code before Gemini; Gemini sees only cleaned text. | Feature 1, Appendix C |
+| [0017](decisions/0017-extraction-schema.md) | Extraction schema: fixed category list with weak-fit suggestions, terms with definitions, prompt versioning. | Appendices A–B |
 
 ## 1. Project Description
 
@@ -282,9 +283,10 @@ When content is ingested through the Catalog action, the system records metadata
 Extracted by the heavy-lift engine during the initial parsing pass. Extraction prompts contain nothing user-specific, so these outputs describe the content itself.
 
 - **Title and canonical summary:** A synthesized two-sentence summary.
-- **Extracted domain terms:** Core technical or domain-specific concepts for the glossary.
+- **Extracted domain terms:** Core technical or domain-specific concepts for the glossary, each with a one-sentence definition as the document uses it.
 - **Named entities:** People, organizations, tools, software libraries, and locations.
-- **Primary topic / taxonomy category:** High-level bucket (e.g., Climate Tech, Software Architecture, Public Policy).
+- **Primary topic / taxonomy category:** One category from a fixed list kept in config (e.g., Energy & Grid, Economics, Public Policy & Government), with a fit rating. When the fit is weak, the engine also suggests a new category for the owner to consider adding.
+- **Extraction provenance:** The model ID and prompt version used, so items can be re-extracted after a model, prompt, or category-list change.
 - **Content intent:** Purpose of the text (e.g., Technical Tutorial, Opinion/Analysis, Product Spec, Reference Guide).
 - **Topic sections (long transcripts only):** A short title and start marker for each section, pointing to positions in the text rather than rewriting it.
 
@@ -316,8 +318,16 @@ Content (the item's text, extracted details, and embeddings) and the user's link
     "semantic_properties": {
       "title": "Scaling Virtual Power Plants in Modern Grids",
       "summary": "An analysis of demand response protocols and battery aggregation strategies for grid stabilization.",
-      "taxonomy_category": "Energy Systems",
-      "glossary_terms_extracted": ["Virtual Power Plant", "Demand Response", "DERMS"]
+      "taxonomy_category": "Energy & Grid",
+      "category_fit": "strong",
+      "suggested_category": null,
+      "intent": "opinion_analysis",
+      "glossary_terms_extracted": [
+        { "term": "Virtual Power Plant", "definition": "A software-coordinated pool of distributed energy resources dispatched as one plant." },
+        { "term": "Demand Response", "definition": "Shifting flexible electricity use to help balance the grid." }
+      ],
+      "entities": [{ "name": "ERCOT", "type": "organization" }],
+      "extraction": { "model": "gemini-3.5-flash", "prompt_version": "extract-v1+cat-1a2b3c4d" }
     },
     "embeddings": {
       "model": "gemini-embedding-2",

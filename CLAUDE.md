@@ -39,6 +39,7 @@ backend/               FastAPI app, Celery tasks, pipeline, graph module
     models.py          ORM models; new tables use UserOwnedMixin
     scoping.py         scoped(Model, user_id): start every query here
     ingest/            fetch and clean: URL/PDF/YouTube/paste -> CleanDocument (0016)
+    extraction/        Gemini extraction -> validated ExtractionResult (0017)
     llm/               GeminiClient, ClaudeClient; every call takes an LlmContext
     worker.py          Celery app
   migrations/          Alembic
@@ -117,6 +118,7 @@ uv run alembic upgrade head            # apply migrations
 uv run alembic revision -m "message"   # new migration (review before committing)
 uv run python -m scripts.check_llm --clerk-user-id <id>   # live Gemini + Claude check
 docker compose exec worker python -m scripts.check_fetch  # live fetch check on testdata/
+docker compose exec -T worker python -m scripts.check_extract --clerk-user-id <id>  # live extraction (costs tokens)
 
 # Front end (from frontend/)
 npm run dev
