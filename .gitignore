@@ -18,3 +18,8 @@ node_modules/
 .DS_Store
 .idea/
 .vscode/
+
+# Real test samples stay local (public repo). See backend/testdata/README.md.
+backend/testdata/*
+!backend/testdata/README.md
+!backend/testdata/urls.example.txt

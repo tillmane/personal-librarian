@@ -8,7 +8,7 @@ A personal knowledge management app that ingests articles, YouTube transcripts, 
 - `docs/plan.md`: phased build plan, with status and definition of done per phase. What to build next.
 - `docs/decisions/`: numbered decision records (ADRs). Why things are the way they are. Start with `README.md` for the index.
 - `docs/handoffs/`: one note per finished phase. What happened during the build.
-- `docs/reference.md`: plain-language explainers for the tools and terms the project uses (Celery, Clerk, Docker, FastAPI, linting, Ruff, type checking) and why the project needs them.
+- `docs/reference.md`: plain-language explainers for the tools and terms the project uses (Celery, Clerk, Docker, FastAPI, linting, Playwright, Ruff, type checking) and why the project needs them.
 
 If the spec and a decision disagree, the decision wins. Flag the conflict so the spec can be fixed.
 
@@ -38,10 +38,12 @@ backend/               FastAPI app, Celery tasks, pipeline, graph module
     auth.py            Clerk token verification, CurrentUser dependency
     models.py          ORM models; new tables use UserOwnedMixin
     scoping.py         scoped(Model, user_id): start every query here
+    ingest/            fetch and clean: URL/PDF/YouTube/paste -> CleanDocument (0016)
     llm/               GeminiClient, ClaudeClient; every call takes an LlmContext
     worker.py          Celery app
   migrations/          Alembic
-  scripts/             manual tools (check_llm.py makes live calls; never in tests)
+  scripts/             manual tools (check_*.py make live calls; never in tests)
+  testdata/            your real sample URLs and PDFs; gitignored except README
   tests/
 extension/             Chrome extension (Phase 8)
 docker/                container init files
@@ -65,6 +67,7 @@ These come from the decision records. Don't work around them; if one blocks you,
 - **Tag every LLM call with user and job** for cost tracking. (0004)
 - **Secrets stay server-side.** Nothing in the front-end bundle or extension build. API keys (Gemini, Anthropic, Clerk secret) live in `.env.local` or a secret manager, never in files in the repo.
 - **Sanitize scraped content** with DOMPurify before rendering.
+- **Outbound fetches go through `app/ingest/safety.py`** (SSRF guard, size caps, throttle). No direct httpx calls to user-supplied URLs. (0016)
 
 ## How to work
 
@@ -113,6 +116,7 @@ uv run ruff check . && uv run ruff format --check .
 uv run alembic upgrade head            # apply migrations
 uv run alembic revision -m "message"   # new migration (review before committing)
 uv run python -m scripts.check_llm --clerk-user-id <id>   # live Gemini + Claude check
+docker compose exec worker python -m scripts.check_fetch  # live fetch check on testdata/
 
 # Front end (from frontend/)
 npm run dev

@@ -67,7 +67,7 @@ Related decisions: [0012](decisions/0012-auth-provider.md) (Clerk), [0004](decis
 | `db` | PostgreSQL 16 with the pgvector extension. It holds content, users, embeddings, and the knowledge graph. | 5432 |
 | `redis` | Redis, the message broker that hands background jobs to the worker. | 6379 |
 | `backend` | The FastAPI app. It runs database migrations on startup, then serves the API. | 8000 |
-| `worker` | A Celery worker that runs slow jobs off the request path, such as fetching, LLM extraction, and graph analysis. It uses the same code and image as `backend`. | none |
+| `worker` | A Celery worker that runs slow jobs off the request path, such as fetching, LLM extraction, and graph analysis. It uses the same code as `backend`, built from the Dockerfile's `worker` target, which adds headless Chromium (see [Playwright](#playwright)). | none |
 | `frontend` | The Next.js dev server. | 3000 |
 
 **Why the project needs it.**
@@ -132,6 +132,25 @@ The front-end rules include Next.js's Core Web Vitals checks (for example, using
 - **CI enforces it.** CI runs both linters on every PR and push to `main`. A lint error fails the build.
 
 **Things to know.** Run lint before committing. Many findings can be fixed automatically: `uv run ruff check --fix .` for the backend, `npx eslint --fix .` for the front end.
+
+## Playwright
+
+**What it is.** Playwright is a library for controlling a real web browser from code. It can open a page in *headless* Chromium (a browser with no window), let the page's JavaScript run, and hand back the finished HTML.
+
+**What it does here.** Some sites send an almost empty page and build the article in the browser with JavaScript. A plain HTTP fetch of those sites returns nothing to read. When a fetched page has fewer than 200 words *and* looks like a JavaScript app shell, `backend/app/ingest/browser.py` loads it in headless Chromium and extracts the text again. Every request the page makes goes through the same safety check as normal fetches, and images, media, and fonts are skipped.
+
+**Why the project needs it.**
+
+- **JavaScript-built pages are common.** Without a browser, those items would arrive empty or fail.
+- **It's a fallback, not the default.** Most pages extract fine from plain HTML, which is much faster. The browser runs only when it's needed.
+
+**Things to know.**
+
+- Chromium is installed **only in the worker image** (the Dockerfile's `worker` target). It adds about 900 MB, and the API never needs it. Run `scripts/check_fetch.py` in the worker container so the fallback is available.
+- Tests never start a browser. They use a fake renderer.
+- Paywalled pages are not the browser's job. They're captured by the Chrome extension in Phase 8.
+
+Related decisions: [0016](decisions/0016-fetch-and-clean.md) (fetch and clean stack).
 
 ## Ruff
 

@@ -6,7 +6,7 @@ Companion to [`plan.md`](plan.md). Decisions referenced below live in [`decision
 
 ## Revision notes
 
-This revision incorporates planning decisions 0001–0015 and cleans up formatting and typos in the original. Decision 0015 supersedes 0013: Claude Sonnet is now called through the Anthropic API, not AWS Bedrock.
+This revision incorporates planning decisions 0001–0016 and cleans up formatting and typos in the original. Decision 0015 supersedes 0013: Claude Sonnet is now called through the Anthropic API, not AWS Bedrock.
 
 | # | Decision | Where it shows up |
 | --- | --- | --- |
@@ -25,6 +25,7 @@ This revision incorporates planning decisions 0001–0015 and cleans up formatti
 | [0013](decisions/0013-sonnet-via-bedrock.md) | Superseded by 0015. (The app called Claude Sonnet through AWS Bedrock.) | — |
 | [0014](decisions/0014-orm-and-migrations.md) | The ORM and migrations are SQLAlchemy 2.0, Alembic, and psycopg 3. | §5 |
 | [0015](decisions/0015-sonnet-via-anthropic-api.md) | The app calls Claude Sonnet through the Anthropic API. | §3, §5, §6, §7 |
+| [0016](decisions/0016-fetch-and-clean.md) | Fetching and cleaning happen in code before Gemini; Gemini sees only cleaned text. | Feature 1, Appendix C |
 
 ## 1. Project Description
 
@@ -371,7 +372,6 @@ The architecture splits work across a heavy-lift engine (Gemini Flash), an embed
 
 ### 1. Heavy-lift engine tasks (Gemini Flash)
 
-- **DOM and text cleaning:** Stripping boilerplate HTML, navigation, scripts, and advertisements.
 - **Raw metadata extraction:** Title, canonical summary, document format, and related attributes.
 - **Explicit entity and term spotting:** Initial named entity recognition and candidate glossary terms.
 - **Topic sections:** For long transcripts, a title and start marker for each section, returned in the same call.
@@ -397,8 +397,17 @@ The architecture splits work across a heavy-lift engine (Gemini Flash), an embed
                   │
                   ▼
 ┌──────────────────────────────────────────────────────────┐
+│ FETCH AND CLEAN (code, no LLM; decision 0016)            │
+│ • Fetches safely; headless browser for JS-only pages     │
+│ • Strips boilerplate; keeps headings, pages, timestamps  │
+│ • Fingerprints the cleaned text                          │
+└──────────────────────────────────────────────────────────┘
+                  │
+          Cleaned text + structural segments
+                  │
+                  ▼
+┌──────────────────────────────────────────────────────────┐
 │ HEAVY-LIFT ENGINE (Gemini Flash)                         │
-│ • Cleans the page and extracts full text                 │
 │ • Generates a two-sentence summary                       │
 │ • Extracts raw terms: ["VPP", "Grid Stability"]          │
 │ • Marks topic sections (long transcripts only)           │

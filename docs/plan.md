@@ -43,7 +43,7 @@ For Claude Code, hand over one phase at a time (or one step at a time within Pha
 
 ## Phase 1: Core Ingestion Pipeline (Single Item, Backend Only)
 
-**Status:** Not started
+**Status:** In progress (Step 1 done)
 
 **Description:** Build the path from a URL, PDF, or YouTube link to a clean, validated record in the database. This is the heavy-lift engine work and the backbone for everything else.
 
@@ -57,8 +57,8 @@ For Claude Code, hand over one phase at a time (or one step at a time within Pha
 
 **Functional outcomes:**
 
-- [ ] Fetchers for web pages (HTTP client with headless-browser fallback), YouTube transcripts, and PDFs
-- [ ] Readability-style content cleaning
+- [x] Fetchers for web pages (HTTP client with headless-browser fallback), YouTube transcripts, and PDFs ([0016](decisions/0016-fetch-and-clean.md))
+- [x] Readability-style content cleaning ([0016](decisions/0016-fetch-and-clean.md))
 - [ ] Gemini Flash extraction returning the JSON structure from the spec appendix: title, summary, taxonomy category, terms, entities, intent
 - [ ] Pydantic validation of every LLM response, with prompt-injection delimiters around scraped text
 - [ ] Duplicate detection using a hash of the cleaned text plus the canonical URL

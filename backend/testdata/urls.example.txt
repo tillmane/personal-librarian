@@ -1,0 +1,11 @@
+# Copy to urls.txt (gitignored) and replace with your own samples.
+# One URL per line. Mix the kinds of content you actually save.
+
+# A long-form article
+https://example.com/
+
+# A PDF link
+# https://example.org/report.pdf
+
+# A YouTube video (any link form works)
+# https://youtu.be/VIDEO_ID
